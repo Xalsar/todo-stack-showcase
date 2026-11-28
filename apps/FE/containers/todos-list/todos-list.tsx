@@ -2,6 +2,7 @@
 
 import { Inbox } from "lucide-react"
 
+import { AddForm } from "@/components/add-form"
 import {
   Empty,
   EmptyDescription,
@@ -11,13 +12,13 @@ import {
 } from "@/components/ui/empty"
 import { ItemGroup } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
-import { AddTodoForm } from "@/containers/todos-list/components/add-todo-form"
+import { useLabelManager } from "@/containers/labels/store/label-manager"
+import { useLabels } from "@/containers/labels/hooks/use-labels"
 import { TodoItem } from "@/containers/todos-list/components/todo-item"
 import { useCreateTodo } from "@/containers/todos-list/hooks/use-create-todo"
 import { useDeleteTodo } from "@/containers/todos-list/hooks/use-delete-todo"
 import { useEditTodo } from "@/containers/todos-list/hooks/use-edit-todo"
 import { useLabelTodo } from "@/containers/todos-list/hooks/use-label-todo"
-import { useLabels } from "@/containers/todos-list/hooks/use-labels"
 import { useMutatingTodos } from "@/containers/todos-list/hooks/use-mutating-todos"
 import { useToggleTodo } from "@/containers/todos-list/hooks/use-toggle-todo"
 import { ApiError } from "@/src/lib/api/fetcher"
@@ -29,6 +30,7 @@ function TodosList() {
   const { data: labels } = useLabels()
 
   const { setMutating, isMutating } = useMutatingTodos()
+  const { openLabelManager } = useLabelManager()
 
   const create = useCreateTodo()
   const { onToggle } = useToggleTodo(setMutating)
@@ -39,7 +41,12 @@ function TodosList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <AddTodoForm
+      <AddForm
+        label="New todo"
+        placeholder="Add a todo…"
+        submitLabel="Add todo"
+        requiredMessage="Title is required"
+        failureMessage="Failed to create todo. Is the backend running?"
         onSubmit={create.onSubmit}
         isSubmitting={create.isSubmitting}
         failed={create.failed}
@@ -81,6 +88,7 @@ function TodosList() {
               onToggle={onToggle}
               onDelete={onDelete}
               onLabel={onLabel}
+              onManageLabels={() => openLabelManager({ todoId: todo.id })}
               onStartEdit={() => onStartEdit(todo.id)}
               onCancelEdit={onCancelEdit}
               onSubmitEdit={(title) => onUpdateTitle(todo.id, title)}

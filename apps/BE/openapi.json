@@ -24,6 +24,9 @@
             "nullable": true,
             "format": "uuid"
           },
+          "userId": {
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -33,7 +36,15 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "title", "done", "labelId", "createdAt", "updatedAt"]
+        "required": [
+          "id",
+          "title",
+          "done",
+          "labelId",
+          "userId",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreateTodo": {
         "type": "object",
@@ -105,6 +116,48 @@
           }
         },
         "required": ["id", "name", "createdAt", "updatedAt"]
+      },
+      "CreateLabel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["name"]
+      },
+      "CreatedTodoLabel": {
+        "type": "object",
+        "properties": {
+          "todo": {
+            "$ref": "#/components/schemas/Todo"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": ["todo", "label"]
+      },
+      "UpdateLabel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["name"]
+      },
+      "LabelIdParams": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["id"]
       }
     },
     "parameters": {}
@@ -125,6 +178,99 @@
                 }
               }
             }
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "description": "Label to create",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLabel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created label",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Label"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A label with this name already exists"
+          }
+        }
+      }
+    },
+    "/labels/{id}": {
+      "patch": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "New label name",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLabel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated label",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Label"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Label not found"
+          },
+          "409": {
+            "description": "A label with this name already exists"
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted label"
+          },
+          "404": {
+            "description": "Label not found"
           }
         }
       }
@@ -292,6 +438,48 @@
           },
           "404": {
             "description": "Todo not found"
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "Label to create and apply to the todo",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLabel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Updated todo and the created label",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTodoLabel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Todo not found"
+          },
+          "409": {
+            "description": "A label with this name already exists"
           }
         }
       }

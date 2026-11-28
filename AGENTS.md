@@ -8,7 +8,7 @@ fetching. An orval-generated SWR client from the committed `apps/BE/openapi.json
 ## Setup & commands
 
 - `.nvmrc` pins Node 24 (`nvm use`); pnpm version is enforced via `packageManager`.
-- Copy `.env.example` to `apps/BE/.env` first — `dev`/`start` use tsx `--env-file=.env` and crash without it.
+- Copy `apps/BE/.env.example` to `apps/BE/.env` first — `dev`/`start` use tsx `--env-file=.env` and crash without it.
   Local compose URL: `postgresql://todos:devpass@localhost:5432/todos`
 - `pnpm be:db:up` / `be:db:down` — Postgres 17 in podman (container `todo-pg`, port 5432). Required before migrate/dev.
 - `pnpm be:migrate` — `prisma migrate dev` (runs generate internally). `pnpm be:generate` — Prisma client codegen only.
@@ -17,8 +17,51 @@ fetching. An orval-generated SWR client from the committed `apps/BE/openapi.json
   orval (config: `apps/BE/orval.config.ts`; hand-written fetcher: `apps/FE/src/lib/api/fetcher.ts`).
 - `pnpm dev` — BE + FE dev servers in parallel (still needs Postgres up and `apps/BE/.env` first; Ctrl+C stops both).
 - `pnpm be:dev` / `fe:dev` — run one side only (`fe:dev`: Next.js dev server, no env file needed).
-- No tests exist. Verify changes with `pnpm build` (BE: tsc strict; FE: `next build`, includes typecheck).
-  FE also has `lint` (eslint) / `typecheck` scripts; run via `pnpm --filter FE <script>`.
+- Tests run with Vitest (`pnpm test`) — see [Testing](#testing) below. Also verify changes with `pnpm build`
+  (BE: tsc strict; FE: `next build`, includes typecheck). FE has `lint` (eslint) / `typecheck` scripts;
+  run via `pnpm --filter FE <script>`.
+- `pnpm typecheck` — type-check every package, tests included (BE, FE, e2e). Per side: `be:typecheck` /
+  `fe:typecheck`. Builds don't type-check test files, so run this too.
+
+## Testing
+
+- `pnpm test` — run all tests once (BE + FE). `pnpm test:watch` — watch mode.
+  `pnpm test:coverage` — v8 coverage, enforced against thresholds (statements/lines/functions 95,
+  branches 90). `pnpm test:be` / `pnpm test:fe` — run one side only.
+- Config lives in `vitest.config.mts` (root workspace, `projects: [apps/BE, apps/FE]`) plus per-app
+  `vitest.config.ts`. Tests are co-located as `*.test.ts(x)` and import `describe`/`it`/`expect`/`vi`
+  from `vitest` explicitly — globals are **off**.
+- BE: unit tests mock `lib/prisma.js`; integration tests use `supertest` against the exported `app`
+  (`apps/BE/src/app.ts`) with `lib/auth.js` and `lib/prisma.js` mocked — **no database is required**.
+  `apps/BE/src/server.ts` only calls `listen`.
+- BE test files are excluded from the build (`tsconfig.json`) but type-checked by `pnpm be:typecheck`
+  (`tsconfig.test.json`).
+- FE is the inverse: `tsconfig.json` includes tests (editor + `pnpm --filter FE typecheck`), while
+  `next build` uses `tsconfig.build.json` (via `typescript.tsconfigPath`), which excludes them.
+- FE: `jsdom` + Testing Library. `apps/FE/vitest.setup.ts` imports jest-dom and registers
+  `afterEach(cleanup)` (required because globals are off). The generated client and shadcn primitives
+  are mocked / excluded from coverage.
+- Coverage counts first-party code only (`coverage.include`/`exclude` in `vitest.config.mts`): vendored
+  `components/ui`, the generated client, `app/` routes, BE wiring (`server.ts`, `lib/`), and scripts are
+  excluded. `apps/BE/.env` is loaded by Vitest, so tests asserting env fallbacks must `vi.stubEnv`.
+
+## End-to-end tests (Playwright)
+
+- `apps/e2e/` is a Playwright package (`E2E`). Run `pnpm test:e2e` (alias `pnpm e2e`) or `pnpm e2e:ui`.
+  One-time browser install: `pnpm e2e:install`.
+- Playwright owns its servers: the `webServer` runs `apps/e2e/scripts/dev-servers.mjs`, which starts BE on
+  `:4100` and FE on `:3100` against the dedicated `todos_e2e` database (`DATABASE_URL` injected), with the
+  FE build dir set to `.next-e2e` (`NEXT_DIST_DIR`) so it never shares `.next`/the dev lock with `pnpm dev`.
+  This means dev (`todos`, :3000/:4000) and e2e (`todos_e2e`, :3100/:4100) can run **concurrently**;
+  override ports via `E2E_BE_PORT`/`E2E_FE_PORT` (or the `E2E_*_URL`/`E2E_DATABASE_URL` vars).
+- Auth is Google-only, so tests don't drive the OAuth UI. The `setup` project runs `pnpm e2e:setup`
+  (create DB → `prisma migrate deploy` → `e2e:seed`). The seed uses a test-only better-auth instance with
+  the `testUtils()` plugin (`apps/BE/src/lib/auth.e2e.ts`, never imported by `app.ts`) to mint real signed
+  session cookies for seeded users and write them to `apps/e2e/.auth/{userA,userB}.json` (gitignored).
+  Projects: `setup`, `userA`, `userB` (storage states), `anon`.
+- DB scripts: `pnpm e2e:setup` = `e2e:db:create` (idempotent, via `podman exec todo-pg psql`) +
+  `e2e:db:migrate` + `e2e:seed`. The seed truncates and reseeds each run, so runs are deterministic.
+- Specs live under `apps/e2e/tests/{setup,anon,userA,userB}/`.
 
 ## Gotchas
 
@@ -37,6 +80,9 @@ fetching. An orval-generated SWR client from the committed `apps/BE/openapi.json
   ignored — don't edit them by hand.
 - `src/scripts/generate-openapi.ts` imports route modules for their registration side effects — new route
   files must be imported there or they won't appear in the spec.
+- **Deployment to Vercel**: Before deploying, read `.agents/skills/vercel-deployment-gotchas.md`. Key issues:
+  Express apps need `export default app`, monorepo tsconfig must exclude test files, use a single env var
+  for backend URL across API and auth clients, and configure cross-subdomain cookies in better-auth.
 
 ## Conventions
 
@@ -48,6 +94,7 @@ fetching. An orval-generated SWR client from the committed `apps/BE/openapi.json
 
 - **Always run `pnpm format` first** (`prettier --write .`). Format before
   `git add`. Never commit or push unformatted changes.
-- Run the app(s)' checks after formatting: BE `pnpm be:build`; FE
-  `pnpm --filter FE typecheck` and `pnpm --filter FE lint`. Do not commit
+- Run the app(s)' checks after formatting: BE `pnpm be:build` + `pnpm be:typecheck`; FE
+  `pnpm --filter FE typecheck` and `pnpm --filter FE lint`; plus `pnpm test`. Do not commit
   failures. See the `format-before-commit` skill for the full workflow.
+- E2E changes: run `pnpm test:e2e` (needs Postgres up and `pnpm e2e:install` once; runs alongside `pnpm dev`).

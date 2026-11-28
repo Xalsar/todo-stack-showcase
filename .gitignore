@@ -1,6 +1,8 @@
 node_modules
 dist
+coverage
 .env
 *.tsbuildinfo
 .pnpm-store
 .DS_Store
+.plans

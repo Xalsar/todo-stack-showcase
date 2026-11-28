@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Circle, Pencil, Tags, Trash2 } from "lucide-react"
+import { Check, Circle, Pencil, Settings2, Tags, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -18,7 +19,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import { EditTodoForm } from "@/containers/todos-list/components/edit-todo-form"
+import { InlineEditForm } from "@/components/inline-edit-form"
 import type { Label, Todo } from "@/src/lib/api/generated/model"
 
 import { cn } from "@/lib/utils"
@@ -31,6 +32,7 @@ type TodoItemProps = {
   onToggle: (id: string, done: boolean) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onLabel: (id: string, labelId: string | null) => Promise<void>
+  onManageLabels: () => void
   onStartEdit: () => void
   onCancelEdit: () => void
   onSubmitEdit: (title: string) => Promise<void>
@@ -44,6 +46,7 @@ function TodoItem({
   onToggle,
   onDelete,
   onLabel,
+  onManageLabels,
   onStartEdit,
   onCancelEdit,
   onSubmitEdit,
@@ -51,7 +54,7 @@ function TodoItem({
   const label = labels.find((l) => l.id === todo.labelId)
 
   return (
-    <Item key={todo.id} variant="outline">
+    <Item key={todo.id} variant="outline" role="listitem">
       <ItemMedia variant="icon">
         <Button
           variant="ghost"
@@ -71,8 +74,12 @@ function TodoItem({
       </ItemMedia>
       <ItemContent>
         {editing ? (
-          <EditTodoForm
-            initialTitle={todo.title}
+          <InlineEditForm
+            defaultValue={todo.title}
+            inputLabel="Edit todo title"
+            saveLabel="Save todo"
+            cancelLabel="Cancel editing"
+            requiredMessage="Title is required"
             isSubmitting={isMutating}
             onSubmit={(title) => onSubmitEdit(title)}
             onCancel={onCancelEdit}
@@ -81,9 +88,12 @@ function TodoItem({
           <ItemTitle
             role="button"
             tabIndex={0}
-            onClick={onStartEdit}
+            aria-disabled={isMutating || undefined}
+            onClick={() => {
+              if (!isMutating) onStartEdit()
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
+              if ((e.key === "Enter" || e.key === " ") && !isMutating) {
                 e.preventDefault()
                 onStartEdit()
               }
@@ -115,10 +125,15 @@ function TodoItem({
                 </Button>
               }
             />
-            <DropdownMenuContent align="end" side="bottom">
+            <DropdownMenuContent
+              align="end"
+              side="bottom"
+              className="w-auto min-w-48"
+            >
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Labels</DropdownMenuLabel>
                 <DropdownMenuItem
+                  className="text-muted-foreground"
                   disabled={todo.labelId === null}
                   onClick={() => onLabel(todo.id, null)}
                 >
@@ -138,6 +153,11 @@ function TodoItem({
                   <DropdownMenuItem disabled>No labels</DropdownMenuItem>
                 )}
               </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onManageLabels}>
+                <Settings2 />
+                Manage labels…
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button

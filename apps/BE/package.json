@@ -5,20 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "start": "tsx --env-file=.env src/server.ts",
-    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
     "db:up": "podman-compose -f compose.yaml up -d",
     "db:down": "podman-compose -f compose.yaml down",
     "migrate": "prisma migrate dev",
+    "migrate:name": "prisma migrate dev --name",
     "generate": "prisma generate",
     "studio": "prisma studio",
     "openapi": "tsx src/scripts/generate-openapi.ts",
     "client:generate": "orval",
-    "seed": "tsx --env-file=.env src/scripts/seed.ts"
+    "seed": "tsx --env-file=.env src/scripts/seed.ts",
+    "e2e:seed": "tsx --env-file=.env src/scripts/e2e-seed.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.0.0",
     "@prisma/client": "^6.0.0",
+    "better-auth": "^1.7.3",
     "cors": "^2.8.6",
     "express": "^5.0.0",
     "zod": "^4.0.0"
@@ -27,9 +31,14 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "@types/supertest": "^7.2.1",
     "orval": "^8.24.0",
     "prisma": "^6.0.0",
+    "supertest": "^7.3.1",
     "tsx": "^4.0.0",
     "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
