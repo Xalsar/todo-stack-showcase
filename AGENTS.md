@@ -8,7 +8,7 @@ fetching. An orval-generated SWR client from the committed `apps/BE/openapi.json
 ## Setup & commands
 
 - `.nvmrc` pins Node 24 (`nvm use`); pnpm version is enforced via `packageManager`.
-- Copy `.env.example` to `apps/BE/.env` first — `dev`/`start` use tsx `--env-file=.env` and crash without it.
+- Copy `apps/BE/.env.example` to `apps/BE/.env` first — `dev`/`start` use tsx `--env-file=.env` and crash without it.
   Local compose URL: `postgresql://todos:devpass@localhost:5432/todos`
 - `pnpm be:db:up` / `be:db:down` — Postgres 17 in podman (container `todo-pg`, port 5432). Required before migrate/dev.
 - `pnpm be:migrate` — `prisma migrate dev` (runs generate internally). `pnpm be:generate` — Prisma client codegen only.

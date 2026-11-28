@@ -4,10 +4,14 @@
 
 ### Prerequisites
 
-- **Node 24** (pinned in `.nvmrc`, run `nvm use`)
+- **Node 24**, pinned in `.nvmrc`. With [nvm](https://github.com/nvm-sh/nvm) installed and loaded in
+  your shell, run `nvm install` once and `nvm use` in each new terminal.
 - **pnpm**, version pinned via `packageManager` (`corepack enable` picks it up)
-- **Podman** + **podman-compose**, used to run Postgres 17 locally
-- A **Google OAuth client** (ID + secret) if you want to sign in. Auth is Google-only.
+- **Podman** + **podman-compose**, used to run Postgres 17 locally. `podman-compose` is a separate
+  package (`sudo apt install podman-compose` or `pipx install podman-compose`); without it
+  `pnpm be:db:up` fails with `looking up compose provider failed`.
+- A **Google OAuth client** (ID + secret) to sign in. Auth is Google-only. The app starts without
+  it, but you can't log in until it's set, so you can run everything first and add OAuth later.
   Add `http://localhost:4000/api/auth/callback/google` as an authorized redirect URI.
 
 ### Setup
@@ -26,6 +30,11 @@ pnpm be:db:up     # start Postgres (container `todo-pg`, port 5432)
 pnpm be:migrate   # apply migrations + generate the Prisma client
 pnpm be:seed      # optional: seed sample data
 ```
+
+`be:seed` creates a `demo@example.com` user with sample todos and labels. Since login is
+Google-only you can't sign in as that user; it's there to inspect the data (e.g. with
+`pnpm --filter BE exec prisma studio`). Signing in with your Google account creates your own user
+with an empty todo list.
 
 The FE needs no env file locally; it defaults to the API at `http://localhost:4000`
 (override with `NEXT_PUBLIC_API_BASE_URL`).
